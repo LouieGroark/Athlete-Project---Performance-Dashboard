@@ -642,10 +642,13 @@ async function start(user){
   USER=user;$('login').classList.remove('on');showScreen('s-loading');
   try{
     const {data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();PROFILE=prof;
-    if(!prof||prof.role==='admin'||prof.role==='physio'||!prof.setup_complete){gate(!prof||!prof.setup_complete?"Your account isn't set up yet. Finish the quick setup (sport, position and focus) in the full dashboard, then come back.":"Admin and physio accounts work in the full dashboard.");return;}
+    const staff=prof&&(prof.role==='admin'||prof.role==='physio');
+    if(!prof||(!staff&&!prof.setup_complete)){gate("Your account isn't set up yet. Finish the quick setup (sport, position and focus) in the full dashboard, then come back.");return;}
     const {data:pk}=await sb.from('programmes').select('data').eq('sport',prof.sport||'rugby').maybeSingle();
     const pack=pk&&pk.data;
-    const pos=pack&&pack.positions&&pack.positions[prof.position],ge=pos?(pos[prof.goal]||pos['default']):null;
+    let pos=pack&&pack.positions&&pack.positions[prof.position];
+    if(!pos&&staff&&pack&&pack.positions){const k=Object.keys(pack.positions)[0];pos=pack.positions[k];}
+    const ge=pos?(pos[prof.goal]||pos['default']||pos[Object.keys(pos)[0]]):null;
     W=ge?ge.weeks:[];if(!W.length)throw new Error('No programme found for '+(prof.position||'your position')+'.');
     let fx=null;if(prof.club_name){try{const {data:c}=await sb.from('clubs').select('fixtures').ilike('name',prof.club_name.trim()).maybeSingle();if(c&&c.fixtures&&c.fixtures.length)fx=c.fixtures;}catch(e){}}
     FIX=fx||(pack&&pack.fixtures)||[];
