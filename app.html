@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Athlete Project">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Athlete Project</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#06090d;--panel:#0f151c;--panel2:#161e27;--line:#232d38;--text:#e8ecf1;--muted:#8b95a3;--mint:#3ee79b;--amber:#f6b94d;--blue:#5aa2ff;--violet:#b48bff;--red:#ff6b6b;--ink:#06251a;}
+[data-theme=light]{--bg:#e9edf2;--panel:#ffffff;--panel2:#f1f4f8;--line:#d9e0e8;--text:#111a24;--muted:#5d6b7a;--mint:#0f9f67;--amber:#b7790a;--blue:#2a6fd6;--violet:#7a4fd6;--red:#d33f3f;--ink:#ffffff;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center;}
+.stage{width:100%;height:100%;}
+.phone{position:relative;width:100%;height:100%;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;}
+.sbar,.island,.hind{display:none;}
+@media(min-width:600px){
+  body{overflow:hidden;background:radial-gradient(circle at 50% 30%,#1b2330,#07090d 70%);}
+  .stage{width:417px;height:876px;transform-origin:center center;flex:none;}
+  .phone{border-radius:64px;border:12px solid #2a2e35;outline:2px solid #444a54;box-shadow:0 0 0 2px #0a0c10,0 30px 90px rgba(0,0,0,.65);}
+  .phone .screen{padding-top:64px;}
+  .phone .nav{padding-bottom:28px;}
+  .sbar{display:flex;position:absolute;top:0;left:0;right:0;height:54px;padding:18px 32px 0;justify-content:space-between;font:700 15px Inter,sans-serif;color:var(--text);pointer-events:none;background:linear-gradient(var(--bg) 60%,transparent);z-index:5}
+  .island{display:block;position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:33px;border-radius:20px;background:#000;z-index:6}
+  .hind{display:block;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);opacity:.85;z-index:6;pointer-events:none}
+}
+.screen{flex:1;overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 14px 22px;display:none;-webkit-overflow-scrolling:touch}
+.screen.on{display:block}
+.nav{display:none;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+.nav.on{display:flex}
+.nav button{flex:1;background:none;border:0;color:var(--muted);font:600 10.5px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:50px;justify-content:center;cursor:pointer}
+.nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--mint)}
+h1{font-size:24px;margin:4px 0 12px;font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px}
+.k{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.big{font-size:18px;font-weight:800;margin-top:3px}
+.sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;width:100%;background:var(--mint);color:var(--ink);border:0;border-radius:11px;padding:12px;font:800 14px Inter,sans-serif;margin-top:10px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.sm{width:auto;display:inline-block;padding:8px 12px;font-size:12px;margin-top:0}
+.mint{color:var(--mint)}
+.ban{background:rgba(246,185,77,.13);border:1px solid rgba(246,185,77,.5);color:var(--amber);border-radius:11px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px;cursor:pointer}
+.ban small{display:block;font-weight:500;opacity:.9;margin-top:2px}
+.warn{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.45);color:var(--red);border-radius:11px;padding:10px 12px;font-size:12.5px;margin-bottom:10px;line-height:1.4}
+.ex{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ex:last-child{border:0}
+.ex .n{flex:1;font-size:13.5px;font-weight:600;min-width:0}.ex .n small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:1px}
+.ex .p{color:var(--muted);font-size:11.5px;margin-top:2px}
+.ex .hp{flex:none;max-width:38%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--muted)}
+.ex .w{width:78px;flex:none;height:34px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;text-align:center;font:600 13px Inter,sans-serif}
+.ex .w.saved{border-color:var(--mint);color:var(--mint)}
+.ex .w:focus{outline:2px solid var(--mint);border-color:var(--mint)}
+.note{font-size:12px;color:var(--muted);padding:8px 0;line-height:1.4;white-space:pre-line}
+.wkbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wkbar .t{flex:1;text-align:center;font-weight:800;font-size:14px}.wkbar .t small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.icon{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:18px;cursor:pointer}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.days button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 0;font:700 12px Inter,sans-serif;cursor:pointer}
+.days button small{display:block;font-weight:500;font-size:10px;margin-top:1px}
+.days button.on{background:var(--mint);color:var(--ink);border-color:var(--mint)}
+.days button.rh{border-color:var(--red)}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(255,107,107,.15);color:var(--red);margin-left:6px}
+.done{background:var(--panel2);color:var(--mint);border:1px solid var(--mint)}
+select,input[type=date],input[type=number],input[type=text],input[type=password]{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 12px;font:500 16px Inter,sans-serif}
+.ex input.w{width:78px;height:34px;padding:0;font-size:13px}
+label{display:block;font-size:11px;color:var(--muted);font-weight:700;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.bar{height:8px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--mint)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:2px 0 4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.ph{padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:12.5px}.ph.cur{border-color:var(--mint);background:rgba(62,231,155,.08)}.ph b{display:block;font-size:13px;margin-bottom:3px}.ph span{color:var(--muted);white-space:pre-line}
+.empty{color:var(--muted);font-size:12.5px;padding:8px 0}
+.inj{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inj button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 8px;font:600 12.5px Inter,sans-serif;text-align:left;cursor:pointer}
+#login{position:absolute;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;justify-content:center;padding:30px 24px;overflow-y:auto}
+#login.on{display:flex}
+#login .logo{width:64px;height:64px;border-radius:16px;background:var(--mint);color:var(--ink);font:800 26px Inter,sans-serif;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+.toast{position:absolute;left:14px;right:14px;bottom:96px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px;z-index:30;display:none}
+.toast.on{display:block}
+.spin{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:14px}
+</style></head>
+<body>
+<div class="stage" id="stage"><div class="phone" id="phone">
+ <div class="island"></div><div class="sbar"><span>9:41</span><span>●●●● 5G ▮</span></div>
+ <div id="login">
+   <div class="logo">AP</div><h1 style="margin-bottom:4px">Athlete Project</h1>
+   <div class="sub" style="margin:0 0 14px">Sign in with the same username and password as the dashboard.</div>
+   <label>Username</label><input id="lg-user" type="text" autocapitalize="none" autocomplete="username" autocorrect="off">
+   <label>Password</label><input id="lg-pass" type="password" autocomplete="current-password">
+   <button class="btn" id="lg-go">Sign in</button>
+   <div class="err" id="lg-err"></div>
+   <div class="sub" id="lg-install" style="margin-top:14px"></div>
+   <div class="sub" style="margin-top:10px">New here? <a href="index.html" style="color:var(--mint)">Create an account on the full dashboard</a>.</div>
+ </div>
+ <div class="screen on" id="s-loading"><div class="spin">Loading…</div></div>
+ <div class="screen" id="s-home"></div>
+ <div class="screen" id="s-sessions"></div>
+ <div class="screen" id="s-progress"></div>
+ <div class="screen" id="s-rehab"></div>
+ <div class="screen" id="s-more"></div>
+ <div class="toast" id="toast"></div>
+ <nav class="nav" id="nav"></nav>
+ <div class="hind"></div>
+</div></div>
+<script>
+const SUPABASE_URL='https://bcfkggtxfzmbhghfcigd.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjZmtnZ3R4ZnptYmhnaGZjaWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNTc5MTIsImV4cCI6MjEwNTYzMzkxMn0.cGsjrFJ6X7mZVhaYd-BwNTfrVnez8Bw3WlEGRxzsiWg', EMAIL_DOMAIN='users.athlete-project.local';
+const sb = (window.supabase && SUPABASE_URL.startsWith('http')) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// ======== shared with the dashboard (copied verbatim so both always agree) ========
+function parseExerciseLine(line){
+  const idx = line.indexOf(':');
+  if(idx<0 || idx>=90){
+    // No colon (or an unusually long lead-in) — often a session-block header
+    // like "S1 — Lower Force + Short Accel" or a semicolon-separated list
+    // like "Sled Accel 4-6x10 m; Nordic 2-3x5; Heavy Carry 3x20 m". Still
+    // make it loggable rather than dropping it as an inert note, as long as
+    // it actually looks like prescribed work (has a number in it).
+    const dash = line.split(/\s+—\s+/);
+    if(dash.length>=2 && /\d/.test(line)){
+      return {isNote:false, group:'', name:dash[0].trim(), wide:true, wideText:dash.slice(1).join(' — ').trim()};
+    }
+    if(/\d/.test(line) && line.length<160){
+      return {isNote:false, group:'', name:line.trim(), wide:true, wideText:''};
+    }
+    return {isNote:true, text:line};
+  }
+  const group = line.slice(0,idx).trim();
+  const rest = line.slice(idx+1).trim();
+  const parts = rest.split(/\s+—\s+/);
+  let name, presc;
+  if(parts.length>=3){ name = parts[0].trim()+' ('+parts[1].trim()+')'; presc = parts.slice(2).join(' — ').trim(); }
+  else if(parts.length===2){ name = parts[0].trim(); presc = parts[1].trim(); }
+  else { name = group; presc = rest; }
+  const am = presc.split(/\s+@\s+/);
+  const hasLoad = am.length>1;
+  const setsReps = am[0] ? am[0].trim() : '—';
+  const load = hasLoad ? am[1].trim() : '';
+  const looksLikePrescription = hasLoad || /\d/.test(setsReps);
+  if(!looksLikePrescription){
+    return {isNote:false, group, name, wide:true, wideText:setsReps};
+  }
+  return {isNote:false, group, name, setsReps, load};
+}
+
+let WK_EX_ALIAS_CACHE = null;
+function wkGetExAlias(){
+  if(WK_EX_ALIAS_CACHE) return WK_EX_ALIAS_CACHE;
+  const m = {};
+  PT_EXERCISES.forEach(x=>{ m[x.name.toLowerCase()] = x.key; });
+  m['cmj'] = 'cmj'; m['countermovement jump'] = 'cmj'; m['trap bar deadlift'] = 'deadlift';
+  WK_EX_ALIAS_CACHE = m;
+  return m;
+}
+function wkMatchExercise(name){
+  const norm = name.replace(/\s*\([^)]*\)\s*$/,'').trim().toLowerCase();
+  const key = wkGetExAlias()[norm];
+  return key ? PT_EXERCISES.find(x=>x.key===key) : null;
+}
+function wkParseSetsReps(str){
+  const m = str && str.match(/(\d+)(?:-\d+)?\s*x\s*(\d+)/i);
+  return m ? {sets:+m[1], reps:+m[2]} : null;
+}
+
+const PT_EXERCISES = [
+  {key: 'box-squat',           name: 'Box Squat',            cat: 'strength', mode: 'e1rm'},
+  {key: 'bench-press',         name: 'Bench Press',          cat: 'strength', mode: 'e1rm'},
+  {key: 'back-squat',          name: 'Back Squat',           cat: 'strength', mode: 'e1rm'},
+  {key: 'front-squat',         name: 'Front Squat',          cat: 'strength', mode: 'e1rm'},
+  {key: 'incline-bench',       name: 'Incline Bench',        cat: 'strength', mode: 'e1rm'},
+  {key: 'close-grip-bench',    name: 'Close-Grip Bench',     cat: 'strength', mode: 'e1rm'},
+  {key: 'overhead-press',      name: 'Overhead Press',       cat: 'strength', mode: 'e1rm'},
+  {key: 'deadlift',            name: 'Deadlift',             cat: 'strength', mode: 'e1rm'},
+  {key: 'power-clean',         name: 'Power Clean',          cat: 'power',    mode: 'e1rm'},
+  {key: 'hang-power-clean',    name: 'Hang Power Clean',     cat: 'power',    mode: 'e1rm'},
+  {key: 'push-press',          name: 'Push Press',           cat: 'power',    mode: 'e1rm'},
+  {key: 'trap-bar-jump-squat', name: 'Trap Bar Jump Squat',  cat: 'power',    mode: 'load'},
+  {key: 'broad-jump',          name: 'Broad Jump',           cat: 'power',    mode: 'distance'},
+  {key: 'cmj',                 name: 'Countermovement Jump', cat: 'power',    mode: 'distance'}
+];
+
+const PHYSIO_INJURY_LIST = [
+  {name: 'Hamstring strain', region: 'lower'},
+  {name: 'Quadriceps strain', region: 'lower'},
+  {name: 'Groin strain (adductor)', region: 'lower'},
+  {name: 'Calf strain', region: 'lower'},
+  {name: 'Achilles tendinopathy', region: 'lower'},
+  {name: 'Ankle sprain', region: 'lower'},
+  {name: 'Knee ligament sprain (ACL/MCL)', region: 'lower'},
+  {name: 'Meniscus tear', region: 'lower'},
+  {name: "Patellar tendinopathy (jumper's knee)", region: 'lower'},
+  {name: 'Hip flexor strain', region: 'lower'},
+  {name: 'Gluteal strain', region: 'lower'},
+  {name: 'Shin splints', region: 'lower'},
+  {name: 'Stress fracture (lower limb)', region: 'lower'},
+  {name: 'Plantar fasciitis', region: 'lower'},
+  {name: 'Sports hernia (athletic pubalgia)', region: 'lower'},
+  {name: 'Lower back strain', region: 'lower'},
+  {name: 'Lumbar disc irritation', region: 'lower'},
+  {name: 'Rotator cuff strain', region: 'upper'},
+  {name: 'Shoulder impingement', region: 'upper'},
+  {name: 'Shoulder dislocation / instability', region: 'upper'},
+  {name: 'AC joint sprain', region: 'upper'},
+  {name: 'Bicep strain / tendinopathy', region: 'upper'},
+  {name: 'Tricep strain', region: 'upper'},
+  {name: "Elbow tendinopathy (tennis/golfer's elbow)", region: 'upper'},
+  {name: 'Wrist sprain', region: 'upper'},
+  {name: 'Finger / thumb sprain', region: 'upper'},
+  {name: 'Neck strain', region: 'other'},
+  {name: 'Concussion', region: 'other'},
+  {name: 'Rib fracture / contusion', region: 'other'},
+  {name: 'General muscle soreness (DOMS)', region: 'other'}
+];
+// Mon/Wed carry the Lower Body sessions, Tue/Thu the Upper + Speed sessions
+// (same split Weekly Sessions already trains on) — a lower-body injury
+// overwrites Mon+Wed, an upper-body injury overwrites Tue+Thu, anything
+// else is logged as a notes-only plan with nothing auto-overwritten.
+const PHYSIO_REGION_DAYS = {
+  lower: [['mon','MON — Lower Body'], ['wed','WED — Lower Body']],
+  upper: [['tue','TUE — Upper + Speed'], ['thu','THU — Upper + Speed']],
+  other: []
+};
+
+// ------------------------------------------------------------------
+// Return-to-play programme generator — evidence-informed average
+// timelines for each injury (sources: typical sports-medicine grading
+// for muscle/ligament injuries — Grade I/II/III — and condition-specific
+// literature for tendinopathies, bone stress and concussion). These are
+// SAFE AVERAGES to start a programme from, not a substitute for a
+// clinician's own judgement on a specific athlete — that's exactly why
+// every plan this generates can still be opened and edited by a physio
+// or admin account afterwards.
+// ------------------------------------------------------------------
+const RTP_FOCUS = {
+  'Hamstring strain': 'Hamstring', 'Quadriceps strain': 'Quadriceps', 'Groin strain (adductor)': 'Adductor/Groin',
+  'Calf strain': 'Calf', 'Achilles tendinopathy': 'Achilles Tendon', 'Ankle sprain': 'Ankle',
+  'Knee ligament sprain (ACL/MCL)': 'Knee', 'Meniscus tear': 'Knee (Meniscus)',
+  "Patellar tendinopathy (jumper's knee)": 'Patellar Tendon', 'Hip flexor strain': 'Hip Flexor',
+  'Gluteal strain': 'Glute', 'Shin splints': 'Shin/Tibia', 'Stress fracture (lower limb)': 'Lower Limb',
+  'Plantar fasciitis': 'Plantar Fascia', 'Sports hernia (athletic pubalgia)': 'Groin/Pubic Region',
+  'Lower back strain': 'Lower Back', 'Lumbar disc irritation': 'Lumbar Spine',
+  'Rotator cuff strain': 'Rotator Cuff', 'Shoulder impingement': 'Shoulder', 'Shoulder dislocation / instability': 'Shoulder',
+  'AC joint sprain': 'AC Joint', 'Bicep strain / tendinopathy': 'Biceps', 'Tricep strain': 'Triceps',
+  "Elbow tendinopathy (tennis/golfer's elbow)": 'Elbow', 'Wrist sprain': 'Wrist', 'Finger / thumb sprain': 'Finger/Thumb',
+  'Neck strain': 'Neck', 'Concussion': 'Head/Brain', 'Rib fracture / contusion': 'Ribs',
+  'General muscle soreness (DOMS)': 'General'
+};
+// scale 'tear' -> Grade 1/2/3 selector; scale 'severity' -> Mild/Moderate/Severe selector;
+// scale 'concussion' -> no selector, fixed graduated protocol. weeks: [low,high] average range per grade/severity.
+const RTP_LIBRARY = {
+  'Hamstring strain': {scale:'tear', weeks:{1:[1,2], 2:[4,6], 3:[8,12]}},
+  'Quadriceps strain': {scale:'tear', weeks:{1:[1,2], 2:[3,6], 3:[7,10]}},
+  'Groin strain (adductor)': {scale:'tear', weeks:{1:[1,2], 2:[3,6], 3:[6,10]}},
+  'Calf strain': {scale:'tear', weeks:{1:[1,3], 2:[4,7], 3:[8,12]}},
+  'Achilles tendinopathy': {scale:'severity', weeks:{Mild:[4,6], Moderate:[8,10], Severe:[12,16]}},
+  'Ankle sprain': {scale:'tear', weeks:{1:[1,2], 2:[3,6], 3:[6,10]}},
+  'Knee ligament sprain (ACL/MCL)': {scale:'tear', weeks:{1:[2,3], 2:[4,6], 3:[8,12]},
+    redFlag:"A suspected complete ACL rupture usually needs surgical reconstruction and a 9-12 month post-op programme, not this timeline — get it scanned/assessed by a specialist first. This programme assumes a stable, non-surgical (MCL-type) grading confirmed by a clinician."},
+  'Meniscus tear': {scale:'severity', weeks:{Mild:[4,6], Moderate:[6,10], Severe:[12,20]},
+    redFlag:"A locked knee, a large/complex tear, or one not settling with conservative care needs an orthopaedic referral — surgical repair timelines run much longer than shown here."},
+  "Patellar tendinopathy (jumper's knee)": {scale:'severity', weeks:{Mild:[6,8], Moderate:[10,12], Severe:[14,20]}},
+  'Hip flexor strain': {scale:'tear', weeks:{1:[1,2], 2:[3,5], 3:[6,9]}},
+  'Gluteal strain': {scale:'tear', weeks:{1:[1,2], 2:[3,5], 3:[6,9]}},
+  'Shin splints': {scale:'severity', weeks:{Mild:[2,3], Moderate:[4,6], Severe:[8,12]},
+    redFlag:"Persistent, sharply-localised bony pain should be imaged to rule out a stress fracture before resuming running."},
+  'Stress fracture (lower limb)': {scale:'severity', weeks:{Mild:[6,8], Moderate:[8,12], Severe:[12,20]},
+    redFlag:"High-risk sites (femoral neck, navicular, anterior tibial cortex) need specialist clearance before any return-to-running progression — don't advance phases on a fixed calendar alone."},
+  'Plantar fasciitis': {scale:'severity', weeks:{Mild:[4,6], Moderate:[8,10], Severe:[12,16]}},
+  'Sports hernia (athletic pubalgia)': {scale:'severity', weeks:{Mild:[6,8], Moderate:[8,12], Severe:[12,16]},
+    redFlag:"Cases not settling with conservative rehab often need a surgical opinion — timelines extend significantly post-surgery."},
+  'Lower back strain': {scale:'tear', weeks:{1:[1,2], 2:[2,4], 3:[4,8]},
+    redFlag:"Any leg weakness, numbness, or bladder/bowel symptoms needs urgent medical assessment — this is not a programme for radicular or red-flag back pain."},
+  'Lumbar disc irritation': {scale:'severity', weeks:{Mild:[2,4], Moderate:[4,8], Severe:[8,12]},
+    redFlag:"Any leg weakness, numbness, or bladder/bowel symptoms needs urgent medical assessment."},
+  'Rotator cuff strain': {scale:'tear', weeks:{1:[2,3], 2:[4,6], 3:[8,12]},
+    redFlag:"A full-thickness tear in a younger athlete is often a surgical candidate — confirm with imaging before committing to a conservative timeline."},
+  'Shoulder impingement': {scale:'severity', weeks:{Mild:[4,6], Moderate:[6,10], Severe:[10,14]}},
+  'Shoulder dislocation / instability': {scale:'tear', weeks:{1:[3,4], 2:[6,10], 3:[12,16]},
+    redFlag:"Recurrent instability or a bony Bankart lesion is usually a surgical candidate — get specialist imaging before relying on this conservative timeline."},
+  'AC joint sprain': {scale:'tear', weeks:{1:[1,2], 2:[2,4], 3:[6,12]},
+    redFlag:"High-grade (IV-VI) AC separations are often surgical — this timeline covers typical low/moderate-grade sprains."},
+  'Bicep strain / tendinopathy': {scale:'tear', weeks:{1:[1,2], 2:[3,5], 3:[6,10]},
+    redFlag:"A complete proximal or distal biceps rupture is usually a surgical repair, especially distal ruptures — confirm with assessment."},
+  'Tricep strain': {scale:'tear', weeks:{1:[1,2], 2:[3,5], 3:[6,10]}},
+  "Elbow tendinopathy (tennis/golfer's elbow)": {scale:'severity', weeks:{Mild:[4,6], Moderate:[8,12], Severe:[12,16]}},
+  'Wrist sprain': {scale:'tear', weeks:{1:[1,2], 2:[2,4], 3:[4,8]},
+    redFlag:"Rule out a scaphoid or other carpal fracture with imaging before progressing — these are easy to miss and heal poorly if missed."},
+  'Finger / thumb sprain': {scale:'tear', weeks:{1:[1,1], 2:[2,3], 3:[4,6]},
+    redFlag:"A complete UCL (skier's/gamekeeper's thumb) tear often needs a surgical opinion — don't progress load-bearing grip work if the joint feels unstable."},
+  'Neck strain': {scale:'severity', weeks:{Mild:[1,2], Moderate:[2,4], Severe:[4,6]}},
+  'Concussion': {scale:'concussion'},
+  'Rib fracture / contusion': {scale:'severity', weeks:{Mild:[1,2], Moderate:[3,6], Severe:[6,10]},
+    redFlag:"Chest pain with breathing difficulty, or a suspected multiple/displaced fracture, needs urgent medical review before any return-to-contact planning."},
+  'General muscle soreness (DOMS)': {scale:'severity', weeks:{Mild:[0,1], Moderate:[1,1], Severe:[1,2]}}
+};
+const CONCUSSION_PROTOCOL_TEXT =
+`Graduated Return-to-Sport Protocol (Berlin/Amsterdam consensus) — minimum 24 hours symptom-free at each stage before advancing. Medical clearance required throughout; any return or worsening of symptoms means dropping back to the last symptom-free stage.
+
+Stage 1 — Symptom-limited activity: normal daily activities that don't provoke symptoms.
+Stage 2 — Light aerobic exercise: walking or stationary bike, low-moderate intensity, no resistance training.
+Stage 3 — Sport-specific exercise: running/skating drills, no risk of head impact.
+Stage 4 — Non-contact training drills: harder training, passing drills, may start progressive resistance training.
+Stage 5 — Full-contact practice: only following medical clearance, normal training activities.
+Stage 6 — Return to sport: normal game play.`;
+
+function rtpPhaseBounds(totalWeeks){
+  const p1 = Math.min(totalWeeks, Math.max(1, Math.round(totalWeeks*0.15)));
+  const p2 = Math.min(totalWeeks, Math.max(p1+1, Math.round(totalWeeks*0.50)));
+  const p3 = Math.min(totalWeeks, Math.max(p2+1, Math.round(totalWeeks*0.80)));
+  const b1 = [1, p1];
+  const b2 = [Math.min(p1+1, totalWeeks), Math.max(p2, Math.min(p1+1, totalWeeks))];
+  const b3 = [Math.min(b2[1]+1, totalWeeks), Math.max(p3, Math.min(b2[1]+1, totalWeeks))];
+  const b4 = [Math.min(b3[1]+1, totalWeeks), totalWeeks];
+  return [
+    {name:'Phase 1 — Protection & Pain Control', range:b1},
+    {name:'Phase 2 — Progressive Loading', range:b2},
+    {name:'Phase 3 — Strength & Power Restoration', range:b3},
+    {name:'Phase 4 — Return to Performance', range:b4}
+  ];
+}
+function rtpSessionText(region, phaseIdx, focus){
+  const LOWER = [
+    `Isometric ${focus} Hold — pain-free range only, 4x30-45s\nPelvis/Core Activation — 2x10 each side\nStationary Bike or Pool Walking — 10-15 min, zero pain\nMonitor daily pain + swelling; ice/compress as advised`,
+    `${focus} — Controlled Eccentric Loading — 3x8-10, light-moderate load, pain ≤2/10\nSingle-Leg Balance / Proprioception — 3x30s\nBodyweight Squat — 3x10, full pain-free range\nStationary Bike — 15-20 min, moderate effort`,
+    `${focus} — Progressive Resistance Loading — 4x6-8, building toward pre-injury working loads\nLateral / Multi-Directional Hops — 3x6, submaximal\nLight Jog — 10-15 min continuous, flat surface, monitor for symptoms\nSprint Mechanics Drills (A-skips/B-skips) — 2x20m, low intensity`,
+    `${focus} — Full-Load Strength Work — progressing toward 100% of pre-injury working loads\nPlyometrics — bounds/depth jumps, 3x6, full intensity\nMaximal Velocity Sprinting — build to 90-100% effort over 20-30m\nChange-of-Direction / Sport-Specific Drills — full intensity\nFinal clearance: limb symmetry ≥90% on hop testing before full contact training`
+  ];
+  const UPPER = [
+    `Isometric ${focus} Hold — pain-free range only, 4x30-45s\nScapular Control / Activation — 2x12\nLight Pendulum / Active-Assisted ROM — pain-free range, 2x10\nMonitor daily pain + function; cryotherapy as advised`,
+    `${focus} — Controlled Eccentric Loading — 3x8-10, light-moderate load, pain ≤2/10\nResistance Band External / Internal Rotation — 3x12\nClosed-Chain Stability Work (wall push-up plus, etc.) — 3x10\nLight Bike/Row for general conditioning — 15-20 min`,
+    `${focus} — Progressive Resistance Loading — 4x6-8, building toward pre-injury working loads\nOverhead / Throwing Pattern Drills — low intensity, 2x10\nPlyometric Med-Ball Work — 3x8, submaximal\nSport-Specific Movement Patterns — moderate intensity`,
+    `${focus} — Full-Load Strength Work — progressing toward 100% of pre-injury working loads\nFull-Velocity Throwing / Contact Drills — build to 100% effort\nPlyometrics — full intensity, sport-specific patterns\nFinal clearance: strength symmetry ≥90% vs uninjured side before full contact training`
+  ];
+  return (region==='upper' ? UPPER : LOWER)[phaseIdx];
+}
+// Builds a full return-to-play programme for one injury + severity pick.
+// Returns everything a rehab_plans row needs, plus a flattened human-readable
+// summary (used as the fallback/notes text and shown straight back to whoever generated it).
+function rtpBuildPlan(injuryName, severityKey){
+  const lib = RTP_LIBRARY[injuryName];
+  if(!lib) return null;
+  const injuryMeta = PHYSIO_INJURY_LIST.find(i => i.name === injuryName);
+  const region = injuryMeta ? injuryMeta.region : 'other';
+  const focus = RTP_FOCUS[injuryName] || injuryName;
+
+  if(lib.scale === 'concussion'){
+    return {
+      region: 'other', affected_days: [], duration_weeks: 2, phases: null,
+      rehab_session: CONCUSSION_PROTOCOL_TEXT, redFlag: null,
+      grade: 'Graduated return-to-sport protocol (symptom-guided)',
+      summary: CONCUSSION_PROTOCOL_TEXT
+    };
+  }
+
+  const [lo, hi] = lib.weeks[severityKey];
+  const totalWeeks = Math.max(1, Math.round((lo+hi)/2));
+  const days = PHYSIO_REGION_DAYS[region] || [];
+  const bounds = rtpPhaseBounds(totalWeeks);
+  const phases = bounds.map((b, idx) => ({
+    name: b.name, week_start: b.range[0], week_end: b.range[1],
+    session_text: days.length ? rtpSessionText(region, idx, focus) : null
+  }));
+  const summary = phases.map(p =>
+    `${p.name} (Week ${p.week_start}${p.week_end>p.week_start?'-'+p.week_end:''}):\n${p.session_text || 'Notes-only — no fixed training day is overwritten for this injury; follow clinical guidance.'}`
+  ).join('\n\n');
+
+  return {
+    region, affected_days: days.map(d => d[0]), duration_weeks: totalWeeks, phases,
+    rehab_session: summary, redFlag: lib.redFlag || null,
+    grade: lib.scale === 'tear' ? `Grade ${severityKey}` : severityKey,
+    summary
+  };
+}
+// ==================================================================================
+
+const DAYS=['mon','tue','wed','thu'], DN={mon:'Mon',tue:'Tue',wed:'Wed',thu:'Thu'}, DSUB={mon:'Lower Body',tue:'Upper + Speed',wed:'Lower Body',thu:'Upper + Speed'}, DOFF={mon:0,tue:1,wed:2,thu:3};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseDate(str){if(!str)return null;const m=str.match(/(\d{1,2})\s+(\w{3})\s+(\d{4})/);if(!m)return null;return new Date(+m[3],MONTHS.indexOf(m[2]),+m[1]);}
+const isoToDate=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const fmt=d=>d.getDate()+' '+MONTHS[d.getMonth()];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const t0=new Date(), TODAY=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate());
+let toastT; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3500);}
+
+// ---------- state ----------
+let USER=null, PROFILE=null, W=[], FIX=[], UD={}, RPLANS=[], CUR=1, PT_START=null;
+let view='home', selWk=1, selDay=null;
+const UDKEYS=['brfc_completed','brfc_completed_at','brfc_sessionweights','brfc_liftlog','brfc_bodyweight','brfc_adhoc_sessions'];
+const ud=(k,fb)=>UD[k]!==undefined&&UD[k]!==null?UD[k]:fb;
+let q=Promise.resolve();
+function mutate(key,fb,fn){
+  q=q.then(async()=>{
+    let cur;
+    try{const {data}=await sb.from('user_data').select('value').eq('user_id',USER.id).eq('key',key).maybeSingle();cur=data&&data.value!=null?data.value:ud(key,fb);}catch(e){cur=ud(key,fb);}
+    const next=fn(cur==null?fb:cur);UD[key]=next;
+    const {error}=await sb.from('user_data').upsert({user_id:USER.id,key,value:next,updated_at:new Date().toISOString()},{onConflict:'user_id,key'});
+    if(error)toast("Couldn't save that — check your connection and try again.");
+  }).catch(()=>{});
+  return q;
+}
+
+// ---------- week / lift maths (same rules as the dashboard's Progress Tracking) ----------
+const ptOkNum=v=>typeof v==='number'&&isFinite(v)&&v>0, ptOkDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const ptWeek=d=>Math.floor(Math.round((isoToDate(d)-PT_START)/864e5)/7)+1;
+const ptMetric=e=>e.mode==='distance'?e.cm:e.mode==='load'?e.kg:(e.reps>1?e.kg*(1+e.reps/30):e.kg);
+const liftLog=()=>{const a=ud('brfc_liftlog',[]);return Array.isArray(a)?a.filter(e=>e&&ptOkDate(e.date)&&(e.cat==='strength'||e.cat==='power')&&e.exKey&&(e.mode==='distance'?ptOkNum(e.cm):(ptOkNum(e.kg)&&ptOkNum(e.sets)&&ptOkNum(e.reps)))):[];};
+const bwLog=()=>{const a=ud('brfc_bodyweight',[]);return Array.isArray(a)?a.filter(e=>e&&ptOkDate(e.date)&&ptOkNum(e.kg)):[];};
+function bestByWeek(entries){const m=new Map();entries.forEach(e=>{const w=ptWeek(e.date),v=ptMetric(e);if(!m.has(w)||v>m.get(w))m.set(w,v);});return m;}
+const isBench=e=>/bench/i.test(e.exKey||'')||/bench/i.test(e.exName||'');
+const isClean=e=>/clean/i.test(e.exKey||'')||/clean/i.test(e.exName||'');
+const TESTS={back:e=>e.exKey==='back-squat',front:e=>e.exKey==='front-squat',bench:isBench,clean:isClean};
+function seriesOf(test){return bestByWeek(liftLog().filter(test));}
+function latest(test,maxWk){const m=seriesOf(test);let wk=-1;m.forEach((v,k)=>{if(k<=maxWk&&k>wk)wk=k;});return wk<0?null:{wk,v:m.get(wk)};}
+function bwAt(maxWk){const a=bwLog().filter(b=>ptWeek(b.date)<=maxWk).sort((x,y)=>x.date<y.date?-1:1);return a.length?a[a.length-1].kg:null;}
+// Athlete Project Strength Index: (front squat + back squat + bench + clean) / body weight, averaged over the lifts logged
+function sIndex(maxWk){
+  const b=latest(TESTS.back,maxWk),f=latest(TESTS.front,maxWk),be=latest(TESTS.bench,maxWk),c=latest(TESTS.clean,maxWk),bw=bwAt(maxWk);
+  if(!(b||f)||!be||!c||!bw)return null;
+  const r=[b,f,be,c].filter(Boolean).map(x=>x.v/bw);
+  return {v:r.reduce((a,x)=>a+x,0)/r.length,n:r.length,bw};
+}
+
+// ---------- programme helpers ----------
+const weekOf=n=>W.find(w=>w.wk===n);
+const wkDate=w=>parseDate(w.date);
+const dayDate=(w,k)=>addDays(wkDate(w),DOFF[k]);
+function curWeekNum(){let c=W[0];for(const w of W){if(wkDate(w)<=TODAY)c=w;else break;}return c.wk;}
+function activeRehab(wk,dayKey){
+  const base=wkDate(wk);if(!base||!RPLANS.length)return null;
+  const dd=addDays(base,DOFF[dayKey]||0);let best=null,bestText=null,bestPhase=null;
+  RPLANS.forEach(p=>{
+    if(!p||!p.active||!Array.isArray(p.affected_days)||!p.affected_days.includes(dayKey)||!p.start_date||!p.duration_weeks)return;
+    const start=isoToDate(p.start_date),end=addDays(start,p.duration_weeks*7-1);
+    if(dd<start||dd>end)return;
+    if(best&&new Date(p.created_at)<=new Date(best.created_at))return;
+    let text=p.rehab_session||'',phaseName='';
+    if(Array.isArray(p.phases)&&p.phases.length){
+      const off=Math.floor((dd-start)/(7*86400000))+1,ph=p.phases.find(x=>off>=x.week_start&&off<=x.week_end);
+      if(ph){phaseName=ph.name;if(ph.session_text)text=ph.session_text;}
+    }
+    best=p;bestText=text;bestPhase=phaseName;
+  });
+  return best?{plan:best,text:bestText,phase:bestPhase}:null;
+}
+function sessionFor(w,k){
+  const rh=activeRehab(w,k);
+  if(rh)return {text:rh.text,rehab:rh};
+  const adhoc=(ud('brfc_adhoc_sessions',{})||{})[w.wk+'_'+k];
+  return {text:(w[k]||'')+(adhoc?'\n'+adhoc:''),rehab:null};
+}
+const linesOf=text=>text.split('\n').filter(l=>l.trim()).flatMap(l=>l.split(/\s+\|\s+/)).filter(l=>l.trim()).map(parseExerciseLine);
+function nextSession(){
+  const comp=ud('brfc_completed',{});
+  for(let i=0;i<=14;i++){const d=addDays(TODAY,i),k={1:'mon',2:'tue',3:'wed',4:'thu'}[d.getDay()];if(!k)continue;
+    let w=null;for(const x of W){if(wkDate(x)<=d)w=x;else break;}
+    if(w&&sessionFor(w,k).text.trim()&&!(i===0&&comp[w.wk+'-'+k]))return {w,k,d,today:i===0};}
+  return null;
+}
+
+// ---------- charts ----------
+function lineChart(series,weeks,dp){
+  const Wd=340,H=170,pl=36,pr=14,pt=20,pb=24,pw=Wd-pl-pr,ph=H-pt-pb;
+  const vals=series.flatMap(s=>s.pts.filter(p=>p.v!=null).map(p=>p.v));
+  if(!vals.length)return '<div class="empty">Nothing logged yet.</div>';
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.2||hi*.05||1;lo-=pad;hi+=pad;
+  const n=weeks.length,x=i=>n===1?pl+pw/2:pl+i/(n-1)*pw,y=v=>pt+ph-(v-lo)/(hi-lo)*ph;
+  let g='';for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-5}" y="${y(v)+3}" text-anchor="end" font-size="9.5" fill="var(--muted)">${v.toFixed(dp)}</text>`;}
+  const every=Math.ceil(n/6);let xl='';weeks.forEach((w,i)=>{if((n-1-i)%every===0)xl+=`<text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${w}</text>`;});
+  const ends=[];let body='';
+  series.forEach(s=>{const live=s.pts.map((p,i)=>p.v==null?null:{x:x(i),y:y(p.v),v:p.v}).filter(Boolean);if(!live.length)return;
+    const d=live.map((q,i)=>(i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1)).join(' ');const last=live[live.length-1];
+    const close=ends.some(e=>Math.abs(e-last.y)<13);ends.push(last.y);
+    body+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`+live.map(q=>`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="3" fill="${s.c}"/>`).join('')+`<text x="${Math.min(last.x,Wd-pr-8)}" y="${(close?last.y+15:last.y-8).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${s.c}">${last.v.toFixed(dp)}</text>`;});
+  return `<svg viewBox="0 0 ${Wd} ${H}" width="100%">${g}${xl}${body}</svg>`;
+}
+const svgI={home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>',bar:'<svg viewBox="0 0 24 24"><path d="M4 19V10M11 19V5M18 19v-7"/></svg>',plus:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>'};
+const TABS=[['home','Home','home'],['sessions','Sessions','cal'],['progress','Progress','bar'],['rehab','Rehab','plus'],['more','More','more']];
+function go(v){view=v;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+v));renderNav();render();const el=$('s-'+v);if(el)el.scrollTop=0;}
+function renderNav(){$('nav').innerHTML=TABS.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${svgI[t[2]]}${t[1]}</button>`).join('');}
+function render(){({home:rHome,sessions:rSessions,progress:rProgress,rehab:rRehab,more:rMore})[view]();}
+
+// ---------- HOME ----------
+function rHome(){
+  const w=weekOf(CUR),nx=nextSession(),idx=sIndex(CUR),prev=sIndex(CUR-1),name=(PROFILE&&PROFILE.username)||'';
+  let ban='';
+  const hit=DAYS.filter(k=>activeRehab(w,k));
+  if(hit.length){const a=activeRehab(w,hit[0]);ban=`<div class="ban" onclick="go('rehab')">Rehab active: ${esc(a.plan.injury)}${a.phase?' · '+esc(a.phase):''}<small>Replaces ${hit.map(k=>DN[k]).join(' + ')} this week · tap for your plan</small></div>`;}
+  let today='';
+  if(nx){const s=sessionFor(nx.w,nx.k),ex=linesOf(s.text).filter(e=>!e.isNote&&!/warm/i.test(e.group||'')&&!/^warm/i.test(e.name));
+    today=`<div class="card"><div class="k">${nx.today?"Today's training":'Next session'}</div><div class="big">${DN[nx.k]} ${fmt(nx.d)} · ${s.rehab?'Rehab session':DSUB[nx.k]}</div><div class="sub">${esc(nx.w.phase)} · Week ${nx.w.wk}</div><div style="margin-top:6px">`+
+      ex.slice(0,4).map(e=>`<div class="ex"><div class="n">${esc(e.name)}</div><div class="hp">${esc(e.wide?(e.wideText||''):(e.setsReps||''))}</div></div>`).join('')+(ex.length>4?`<div class="sub">+ ${ex.length-4} more in the full session</div>`:'')+`</div><button class="btn" onclick="openSession(${nx.w.wk},'${nx.k}')">Open full session</button></div>`;}
+  else today='<div class="card"><div class="k">Training</div><div class="big">Nothing scheduled</div></div>';
+  let delta='';if(idx&&prev){const d=idx.v-prev.v;delta=Math.abs(d)<.005?'no change this week':(d>0?'▲ ':'▼ ')+Math.abs(d).toFixed(2)+' this week';}
+  const fx=FIX.map(f=>({f,d:parseDate(f.date)})).find(x=>x.d&&x.d>=TODAY&&!x.f.result);
+  const days=fx?Math.round((fx.d-TODAY)/864e5):null;
+  const i=W.findIndex(x=>x.wk===CUR);let a=i,b=i;while(a>0&&W[a-1].phase===W[i].phase)a--;while(b<W.length-1&&W[b+1].phase===W[i].phase)b++;
+  const nxp=W[b+1];
+  $('s-home').innerHTML=`<h1>Hi ${esc(name?name.charAt(0).toUpperCase()+name.slice(1):'there')}</h1>${ban}${today}
+  <div class="row2">
+   <div class="card" onclick="go('progress')" style="cursor:pointer"><div class="k">Strength Index</div><div style="font-size:34px;font-weight:800;color:var(--mint);line-height:1.1;margin-top:4px">${idx?idx.v.toFixed(2):'—'}</div><div class="sub">${idx?delta:'Log a squat, bench, clean + body weight'}</div></div>
+   <div class="card"><div class="k">Next game</div><div class="big">${fx?(fx.f.venue==='H'?'vs ':'at ')+esc(fx.f.opp):'—'}</div><div class="sub mint" style="font-weight:700">${fx?(days<=0?'Today':days===1?'Tomorrow':'In '+days+' days'):''}</div><div class="sub">${fx?esc(fx.f.date.replace(/^\w+ /,''))+(fx.f.ko?' · '+esc(fx.f.ko):''):''}</div></div>
+  </div>
+  <div class="card"><div class="k">Phase progress · Wk ${CUR} of ${W.length}</div><div class="big">${esc(W[i].phase)}</div><div class="sub">Week ${i-a+1} of ${b-a+1}${nxp?' · next: '+esc(nxp.phase):''}</div><div class="bar"><i style="width:${Math.round((i-a+1)/(b-a+1)*100)}%"></i></div></div>`;
+}
+function openSession(wk,k){selWk=wk;selDay=k;go('sessions');}
+
+// ---------- SESSIONS ----------
+function rSessions(){
+  const w=weekOf(selWk);if(!selDay||!DAYS.includes(selDay)){const t={1:'mon',2:'tue',3:'wed',4:'thu'}[TODAY.getDay()];selDay=(selWk===CUR&&t)?t:'mon';}
+  const s=sessionFor(w,selDay),d=dayDate(w,selDay),comp=ud('brfc_completed',{}),sw=ud('brfc_sessionweights',{}),ck=w.wk+'-'+selDay,isDone=!!comp[ck];
+  const rows=linesOf(s.text).map((e,i)=>{
+    if(e.isNote)return `<div class="note">${esc(e.text)}</div>`;
+    if(/warm/i.test(e.group||'')||/^warm/i.test(e.name))return `<div class="note"><b>${esc(e.group||'Warm-up')}</b> — ${esc(e.setsReps||e.wideText||e.name)}</div>`;
+    const wid=w.wk+'_'+selDay+'_'+i,val=sw[wid]!=null?sw[wid]:'',px=wkMatchExercise(e.name);
+    const presc=e.wide?(e.wideText||''):((e.setsReps||'')+(e.load?' @ '+e.load:''));
+    const ph=e.wide?'result':('kg / result');
+    return `<div class="ex"><div class="n">${e.group?'<small>'+esc(e.group)+'</small>':''}${esc(e.name)}<div class="p">${esc(presc)}${px&&px.mode==='e1rm'?' · <span class="mint">feeds Progress</span>':''}</div></div>${s.rehab?'':`<input class="w${val!==''?' saved':''}" type="text" inputmode="text" placeholder="${esc(ph)}" value="${esc(val)}" onchange="saveWeight('${wid}',this,${w.wk},'${selDay}',${JSON.stringify(e.name).replace(/"/g,'&quot;')},${JSON.stringify(e.setsReps||'').replace(/"/g,'&quot;')})">`}</div>`;}).join('');
+  $('s-sessions').innerHTML=`<h1>Sessions</h1>
+  <div class="wkbar"><button class="icon" onclick="chWk(-1)">‹</button><div class="t">Week ${w.wk}<small>${esc(w.phase)} · ${esc(w.date)}</small></div><button class="icon" onclick="chWk(1)">›</button></div>
+  ${selWk!==CUR?'<button class="btn ghost sm" style="margin:0 0 10px" onclick="selWk='+CUR+';selDay=null;rSessions()">Back to this week</button>':''}
+  ${w.match&&w.match!=='—'?`<div class="sub" style="margin:0 0 10px">⚽ ${esc(w.match)}</div>`:''}
+  <div class="days">${DAYS.map(k=>{const rh=activeRehab(w,k);return `<button class="${selDay===k?'on':''} ${rh?'rh':''}" onclick="selDay='${k}';rSessions()">${DN[k]}<small>${comp[w.wk+'-'+k]?'✓ done':fmt(dayDate(w,k))}</small></button>`;}).join('')}</div>
+  <div class="card"><div class="k">${DN[selDay]} ${fmt(d)}</div><div class="big">${s.rehab?'Rehab session':DSUB[selDay]}${s.rehab?'<span class="tag">'+esc(s.rehab.plan.injury)+'</span>':''}</div>${s.rehab?'<div class="sub">'+esc(s.rehab.phase||'')+' · replaces your normal session</div>':''}
+   <div style="margin-top:8px">${rows||'<div class="empty">No session prescribed.</div>'}</div>
+   ${rows&&!s.rehab?'<div class="sub" style="margin-top:8px">Type the weight you lifted (e.g. 135) or weight × reps (e.g. 135x5). Lifts feed your Progress charts.</div>':''}${rows?`<button class="btn ${isDone?'done':''}" onclick="toggleDone('${ck}')">${isDone?'Completed ✓ (tap to undo)':'Mark session complete'}</button>`:''}</div>`;
+}
+function chWk(n){const i=W.findIndex(x=>x.wk===selWk)+n;if(i>=0&&i<W.length){selWk=W[i].wk;rSessions();}}
+async function toggleDone(ck){
+  const done=!(ud('brfc_completed',{})[ck]);
+  UD.brfc_completed=Object.assign({},ud('brfc_completed',{}),{[ck]:done});if(!done)delete UD.brfc_completed[ck];rSessions();
+  await mutate('brfc_completed',{},o=>{o=Object.assign({},o);if(done)o[ck]=true;else delete o[ck];return o;});
+  await mutate('brfc_completed_at',{},o=>{o=Object.assign({},o);if(done)o[ck]=new Date().toISOString();else delete o[ck];return o;});
+}
+async function saveWeight(wid,inp,wkNum,dayKey,name,sr){
+  const v=inp.value.trim();inp.classList.toggle('saved',v!=='');
+  await mutate('brfc_sessionweights',{},o=>{o=Object.assign({},o);if(v==='')delete o[wid];else o[wid]=v;return o;});
+  const px=wkMatchExercise(name);
+  if(px&&px.mode!=='distance'){
+    const m=v.match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+)\s*$/i),num=v===''?null:parseFloat(m?m[1]:v),kg=(num!=null&&!isNaN(num)&&num>0)?num:null,reps=m?+m[2]:null;
+    const w=weekOf(wkNum),id=`wksess-${wkNum}-${dayKey}-${px.key}`;
+    await mutate('brfc_liftlog',[],arr=>{
+      arr=(Array.isArray(arr)?arr:[]).filter(e=>e.id!==id);
+      const s=wkParseSetsReps(sr),r=reps>0?reps:(s?s.reps:null);
+      if(kg>0&&r>0)arr.push({id,date:iso(dayDate(w,dayKey)),cat:px.cat,exKey:px.key,exName:px.name,mode:px.mode,kg,sets:1,reps:r});
+      return arr;});
+  }
+}
+
+// ---------- PROGRESS ----------
+function rProgress(){
+  const from=Math.max(1,CUR-11),wks=[];for(let x=from;x<=CUR;x++)wks.push(x);
+  const idx=sIndex(CUR),ser=t=>{const m=seriesOf(t);return wks.map(w=>({v:m.has(w)?m.get(w):null}));};
+  const sp=wks.map(w=>{const r=sIndex(w);return {v:r?r.v:null};});
+  const leg=a=>`<div class="legend">${a.map(s=>`<span><i style="background:${s.c}"></i>${s.n} <b style="color:${s.c}">${s.last}</b></span>`).join('')}</div>`;
+  const lastOf=t=>{const l=latest(t,CUR);return l?Math.round(l.v*10)/10+' kg':'—';};
+  const bw=bwAt(CUR);
+  $('s-progress').innerHTML=`<h1>Progress</h1>
+  <div class="card"><div class="k">Athlete Project Strength Index</div><div style="font-size:44px;font-weight:800;color:var(--mint);line-height:1.1;margin:4px 0">${idx?idx.v.toFixed(2):'—'}</div>
+   <div class="sub">${idx?'Average of '+idx.n+' lifts ÷ body weight ('+idx.bw+' kg). Updates every week.':'Log a back or front squat, a bench, a clean and your body weight.'}</div>${idx?lineChart([{c:'var(--mint)',pts:sp}],wks,2):''}</div>
+  <div class="card"><div class="k">1RM trend · squat</div>${leg([{n:'Back squat',c:'var(--blue)',last:lastOf(TESTS.back)},{n:'Front squat',c:'var(--violet)',last:lastOf(TESTS.front)}])}${lineChart([{c:'var(--blue)',pts:ser(TESTS.back)},{c:'var(--violet)',pts:ser(TESTS.front)}],wks,1)}</div>
+  <div class="card"><div class="k">1RM trend · bench press (any variation)</div>${leg([{n:'Bench',c:'var(--amber)',last:lastOf(TESTS.bench)}])}${lineChart([{c:'var(--amber)',pts:ser(TESTS.bench)}],wks,1)}</div>
+  <div class="card"><div class="k">1RM trend · clean (any variation)</div>${leg([{n:'Clean',c:'var(--mint)',last:lastOf(TESTS.clean)}])}${lineChart([{c:'var(--mint)',pts:ser(TESTS.clean)}],wks,1)}</div>
+  <div class="card"><div class="k">Log a lift or body weight</div>
+   <label>Exercise</label><select id="lg-ex">${PT_EXERCISES.filter(e=>e.mode!=='distance').map(e=>`<option value="${e.key}">${esc(e.name)}</option>`).join('')}<option value="bw">Body weight</option></select>
+   <div class="row2"><div><label>Weight (kg)</label><input id="lg-kg" type="number" inputmode="decimal" placeholder="e.g. 100"></div><div><label>Reps</label><input id="lg-r" type="number" inputmode="numeric" value="5"></div></div>
+   <label>Date</label><input id="lg-d" type="date" value="${iso(TODAY)}">
+   <button class="btn" onclick="logLift()">Save</button><div class="sub" style="margin-top:8px">${bw?'Latest body weight: '+bw+' kg':'No body weight logged yet.'}</div></div>`;
+}
+async function logLift(){
+  const ex=$('lg-ex').value,kg=parseFloat($('lg-kg').value),r=parseInt($('lg-r').value)||5,d=$('lg-d').value||iso(TODAY);
+  if(isNaN(kg)||kg<=0){toast('Enter a weight first.');return;}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(ex==='bw')await mutate('brfc_bodyweight',[],a=>{a=Array.isArray(a)?a:[];a.push({id,date:d,kg});return a;});
+  else{const px=PT_EXERCISES.find(e=>e.key===ex);await mutate('brfc_liftlog',[],a=>{a=Array.isArray(a)?a:[];a.push({id,date:d,cat:px.cat,exKey:px.key,exName:px.name,mode:px.mode,kg,sets:1,reps:r});return a;});}
+  toast('Saved');rProgress();
+}
+
+// ---------- REHAB ----------
+let rh={step:'list',inj:null,sev:null,date:iso(TODAY)};
+function rRehab(){
+  const el=$('s-rehab');
+  if(rh.step==='pick'){
+    el.innerHTML=`<h1>What's the injury?</h1><div class="inj">${PHYSIO_INJURY_LIST.map((i,n)=>`<button onclick="rhPick(${n})">${esc(i.name)}</button>`).join('')}</div><button class="btn ghost" onclick="rh.step='list';rRehab()">Cancel</button>`;return;}
+  if(rh.step==='form'){
+    const lib=RTP_LIBRARY[rh.inj];let sev='';
+    if(lib.scale==='concussion')sev='<div class="sub">Concussion follows a fixed 6-stage graduated return-to-sport protocol. Get medical clearance before returning to contact.</div>';
+    else{const opts=lib.scale==='tear'?['1','2','3'].map(g=>[g,'Grade '+g+' ('+(g==='1'?'Mild':g==='2'?'Moderate':'Severe')+')']):['Mild','Moderate','Severe'].map(s=>[s,s]);
+      sev=`<label>${lib.scale==='tear'?'Severity (tear grade)':'Severity'}</label><select id="rh-s">${opts.map(o=>`<option value="${o[0]}" ${rh.sev===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;}
+    el.innerHTML=`<h1>${esc(rh.inj)}</h1><div class="card">${sev}<label>When did it happen?</label><input id="rh-d" type="date" value="${rh.date}" max="${iso(TODAY)}"><button class="btn" id="rh-go" onclick="rhSave()">Build my programme</button></div><button class="btn ghost" onclick="rh.step='pick';rRehab()">Change injury</button>`;return;}
+  const plans=RPLANS.filter(p=>p.active).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  el.innerHTML=`<h1>Rehab</h1>`+(plans.length?plans.map(p=>{
+    const st=isoToDate(p.start_date),off=Math.floor((TODAY-st)/864e5),wk=off<0?0:Math.floor(off/7)+1,over=off>=p.duration_weeks*7;
+    const ph=Array.isArray(p.phases)&&p.phases.length?p.phases.map(x=>`<div class="ph ${wk>=x.week_start&&wk<=x.week_end?'cur':''}"><b>${esc(x.name)} <span>· Wk ${x.week_start===x.week_end?x.week_start:x.week_start+'–'+x.week_end}</span></b><span>${esc(x.session_text||'Notes only — no training day is replaced for this injury.')}</span></div>`).join(''):`<div class="ph"><span>${esc(p.rehab_session||'')}</span></div>`;
+    return `<div class="card"><div class="k">${p.source==='physio'?'Set by your physio':'Self-diagnosed'}${over?' · programme period finished':''}</div><div class="big">${esc(p.injury)}</div><div class="sub">${esc(p.grade||'')} · ${p.duration_weeks} weeks from ${fmt(st)}${p.affected_days&&p.affected_days.length?' · replaces '+p.affected_days.map(d=>DN[d]).join(' + '):''}</div></div>${ph}${p.notes?`<div class="sub" style="margin-bottom:10px">${esc(p.notes)}</div>`:''}`;}).join(''):'<div class="card"><div class="k">Rehab</div><div class="big">No active programme</div><div class="sub">If you pick up an injury, build a return-to-play programme here. It swaps the affected sessions in Weekly Sessions, phase by phase.</div></div>')+
+  `<button class="btn" onclick="rh={step:'pick',inj:null,sev:null,date:iso(TODAY)};rRehab()">Log a new injury</button><div class="sub" style="margin-top:10px">General return-to-play guidance, not medical advice. Get serious or unclear injuries assessed by a physio. A physio or admin can edit or end any plan from the full dashboard.</div>`;
+}
+function rhPick(n){const i=PHYSIO_INJURY_LIST[n];rh.inj=i.name;const lib=RTP_LIBRARY[i.name];rh.sev=lib.scale==='tear'?'1':'Mild';rh.step='form';rRehab();}
+async function rhSave(){
+  const lib=RTP_LIBRARY[rh.inj],date=$('rh-d').value;if(!date){toast('Add the date it happened.');return;}
+  const sev=lib.scale==='concussion'?null:$('rh-s').value,plan=rtpBuildPlan(rh.inj,sev);if(!plan){toast("Couldn't build that programme.");return;}
+  $('rh-go').disabled=true;
+  const {error}=await sb.from('rehab_plans').insert({physio_id:null,athlete_id:USER.id,athlete_username:PROFILE.username,source:'self',injury:rh.inj,grade:plan.grade,
+    notes:'Self-diagnosed and auto-generated in the app — '+(plan.redFlag?plan.redFlag:'review with a physio if symptoms aren’t settling as expected.'),
+    region:plan.region,affected_days:plan.affected_days,rehab_session:plan.rehab_session,phases:plan.phases,start_date:date,duration_weeks:plan.duration_weeks,active:true});
+  if(error){toast('Could not save: '+(error.message||error));$('rh-go').disabled=false;return;}
+  await loadRehab();rh.step='list';if(plan.redFlag)toast('⚠ '+plan.redFlag);rRehab();
+}
+
+// ---------- MORE ----------
+function rMore(){
+  const dark=(localStorage.getItem('ap_theme')||'dark')==='dark';
+  $('s-more').innerHTML=`<h1>More</h1>
+  <div class="card"><div class="k">Account</div><div class="big">${esc(PROFILE.username||'')}</div><div class="sub">${esc([PROFILE.position,PROFILE.sport].filter(Boolean).join(' · '))}${PROFILE.club_name?' · '+esc(PROFILE.club_name):''}</div></div>
+  <button class="btn ghost" onclick="refreshAll()">Refresh my data</button>
+  <button class="btn ghost" onclick="toggleTheme()">Switch to ${dark?'light':'dark'} theme</button>
+  <a class="btn ghost" style="text-decoration:none;text-align:center" href="index.html">Open the full dashboard</a>
+  <button class="btn ghost" onclick="signOut()">Sign out</button>
+  <div class="sub" style="margin-top:10px;text-align:center">Change sport, position or club in the full dashboard's settings.</div>`;
+}
+function toggleTheme(){const d=(localStorage.getItem('ap_theme')||'dark')==='dark';localStorage.setItem('ap_theme',d?'light':'dark');applyTheme();rMore();}
+function applyTheme(){document.documentElement.dataset.theme=localStorage.getItem('ap_theme')||'dark';}
+async function signOut(){await sb.auth.signOut();USER=null;showLogin();}
+
+// ---------- data loading ----------
+async function loadRehab(){try{const {data}=await sb.from('rehab_plans').select('*').eq('athlete_id',USER.id).eq('active',true);RPLANS=data||[];}catch(e){}}
+async function loadUD(){const {data,error}=await sb.from('user_data').select('key,value').eq('user_id',USER.id);if(error)throw error;UD={};(data||[]).forEach(r=>{UD[r.key]=r.value;});}
+async function refreshAll(){try{await Promise.all([loadUD(),loadRehab()]);render();toast('Up to date');}catch(e){toast("Couldn't refresh — check your connection.");}}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));}
+function showLogin(msg){$('login').classList.add('on');$('nav').classList.remove('on');showScreen('none');if(msg)$('lg-err').textContent=msg;}
+function gate(html){$('login').classList.add('on');$('nav').classList.remove('on');$('login').innerHTML=`<div class="logo">AP</div><h1>Athlete Project</h1><div class="sub" style="font-size:14px">${html}</div><a class="btn" style="text-decoration:none;text-align:center" href="index.html">Open the full dashboard</a><button class="btn ghost" onclick="signOut().then(()=>location.reload())">Sign out</button>`;}
+async function start(user){
+  USER=user;$('login').classList.remove('on');showScreen('s-loading');
+  try{
+    const {data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();PROFILE=prof;
+    if(!prof||prof.role==='admin'||prof.role==='physio'||!prof.setup_complete){gate(!prof||!prof.setup_complete?"Your account isn't set up yet. Finish the quick setup (sport, position and focus) in the full dashboard, then come back.":"Admin and physio accounts work in the full dashboard.");return;}
+    const {data:pk}=await sb.from('programmes').select('data').eq('sport',prof.sport||'rugby').maybeSingle();
+    const pack=pk&&pk.data;
+    const pos=pack&&pack.positions&&pack.positions[prof.position],ge=pos?(pos[prof.goal]||pos['default']):null;
+    W=ge?ge.weeks:[];if(!W.length)throw new Error('No programme found for '+(prof.position||'your position')+'.');
+    let fx=null;if(prof.club_name){try{const {data:c}=await sb.from('clubs').select('fixtures').ilike('name',prof.club_name.trim()).maybeSingle();if(c&&c.fixtures&&c.fixtures.length)fx=c.fixtures;}catch(e){}}
+    FIX=fx||(pack&&pack.fixtures)||[];
+    PT_START=parseDate(W[0].date);CUR=curWeekNum();selWk=CUR;
+    await Promise.all([loadUD(),loadRehab()]);
+    $('nav').classList.add('on');go('home');
+  }catch(e){
+    console.warn(e);gate('Could not load your data: '+esc(e.message||e)+'. Check your connection and try again.');
+  }
+}
+$('lg-go').onclick=async()=>{
+  const u=$('lg-user').value.trim(),p=$('lg-pass').value;if(!u||!p){$('lg-err').textContent='Enter your username and password.';return;}
+  $('lg-go').disabled=true;$('lg-err').textContent='';
+  try{
+    const {data:email,error:le}=await sb.rpc('get_email_by_username',{uname:u});if(le||!email)throw new Error('No account found for that username.');
+    const {data,error}=await sb.auth.signInWithPassword({email,password:p});if(error)throw error;
+    $('lg-pass').value='';await start(data.user);
+  }catch(e){$('lg-err').textContent=e.message||'Could not sign in.';}
+  $('lg-go').disabled=false;
+};
+$('lg-pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('lg-go').click();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&USER&&PROFILE&&!(document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName)))refreshAll();});
+function fit(){const st=$('stage');if(innerWidth<600){st.style.transform='';return;}st.style.transform='scale('+Math.min(1,(innerHeight-24)/876)+')';}
+addEventListener('resize',fit);fit();applyTheme();
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('lg-install').innerHTML='<b>Install:</b> tap the Share button in Safari, then “Add to Home Screen”.';
+else if(/android/i.test(navigator.userAgent))$('lg-install').innerHTML='<b>Install:</b> tap the ⋮ menu in Chrome, then “Install app” or “Add to Home Screen”.';
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+(async function boot(){
+  if(!sb){showLogin('This app could not reach its login service. Check your connection and reload.');return;}
+  try{const {data:{session}}=await sb.auth.getSession();if(session&&session.user)await start(session.user);else showLogin();}catch(e){showLogin();}
+})();
+
+</script>
+</body></html>
